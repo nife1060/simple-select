@@ -4,14 +4,17 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { SEARCH_ENGINES, DEFAULT_SETTINGS, isValidCustomUrl, buildSearchUrl } = require('./engines.js');
 
-test('builds URLs for presets and encodes special characters safely', () => {
+test('builds URLs for presets in expected order and encodes special characters safely', () => {
+  assert.deepEqual(Object.keys(SEARCH_ENGINES), [
+    'duckduckgo', 'kagi', 'startpage', 'google', 'bing', 'wikipedia',
+  ]);
   assert.equal(
     buildSearchUrl(DEFAULT_SETTINGS, 'hello world'),
-    'https://www.google.com/search?q=hello%20world'
+    'https://duckduckgo.com/?q=hello%20world'
   );
   assert.equal(
-    buildSearchUrl({ engine: 'duckduckgo' }, 'a & b? = $& $$'),
-    'https://duckduckgo.com/?q=a%20%26%20b%3F%20%3D%20%24%26%20%24%24'
+    buildSearchUrl({ engine: 'google' }, 'a & b? = $& $$'),
+    'https://www.google.com/search?q=a%20%26%20b%3F%20%3D%20%24%26%20%24%24'
   );
   for (const id of Object.keys(SEARCH_ENGINES)) {
     const url = buildSearchUrl({ engine: id }, 'firefox');
@@ -29,18 +32,18 @@ test('validates custom URLs and blocks unsafe schemes', () => {
   assert.equal(isValidCustomUrl(''), false);
 });
 
-test('uses valid custom URL and falls back to Google when invalid', () => {
+test('uses valid custom URL and falls back to DuckDuckGo when invalid', () => {
   assert.equal(
     buildSearchUrl({ engine: 'custom', customUrl: 'https://search.example/?q=%s' }, 'rust lang'),
     'https://search.example/?q=rust%20lang'
   );
   assert.equal(
     buildSearchUrl({ engine: 'custom', customUrl: 'javascript:alert(%s)' }, 'test'),
-    'https://www.google.com/search?q=test'
+    'https://duckduckgo.com/?q=test'
   );
   assert.equal(
     buildSearchUrl({ engine: 'nonexistent' }, 'test'),
-    'https://www.google.com/search?q=test'
+    'https://duckduckgo.com/?q=test'
   );
 });
 
