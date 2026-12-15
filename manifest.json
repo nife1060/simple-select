@@ -1,0 +1,38 @@
+{
+  "manifest_version": 3,
+  "name": "Simple Select",
+  "version": "1.0.0",
+  "description": "Minimal dark popup on text selection with Search and Copy actions.",
+  "icons": {
+    "48": "icon.svg",
+    "96": "icon.svg"
+  },
+  "permissions": ["storage"],
+  "background": {
+    "scripts": ["engines.js", "background.js"]
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "all_frames": true
+    }
+  ],
+  "action": {
+    "default_title": "Simple Select",
+    "default_icon": "icon.svg",
+    "default_popup": "settings.html"
+  },
+  "options_ui": {
+    "page": "settings.html"
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "simple-select@local.ext",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": ["none"]
+      }
+    }
+  }
+}
