@@ -9,12 +9,12 @@
   },
   "permissions": ["storage"],
   "background": {
-    "scripts": ["engines.js", "background.js"]
+    "scripts": ["engines.js", "url.js", "background.js"]
   },
   "content_scripts": [
     {
       "matches": ["<all_urls>"],
-      "js": ["content.js"],
+      "js": ["url.js", "content.js"],
       "all_frames": true
     }
   ],

@@ -10,9 +10,9 @@
   let editablePrefPromise = null;
   let host = null;
   let popup = null;
-  let popupW = 0;
-  let popupH = 0;
+  let openBtn = null;
   let selectedText = '';
+  let selectedUrl = '';
   let showTimer = null;
   let dismissBound = false;
 
@@ -22,8 +22,10 @@
       top: 0;
       left: 0;
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-auto-flow: column;
+      grid-auto-columns: 1fr;
       align-items: center;
+      overflow: hidden;
       background: #2b2b2b;
       color: #f0f0f0;
       border: 1px solid rgba(255, 255, 255, 0.13);
@@ -53,11 +55,10 @@
       white-space: nowrap;
       transition: background-color 80ms ease;
     }
-    button:first-child {
-      border-radius: 5px 0 0 5px;
+    button[hidden] {
+      display: none;
     }
-    button:last-child {
-      border-radius: 0 5px 5px 0;
+    button:not([hidden]) ~ button:not([hidden]) {
       border-left: 1px solid rgba(255, 255, 255, 0.14);
     }
     button:hover {
@@ -121,6 +122,11 @@
     copyBtn.type = 'button';
     copyBtn.textContent = 'Copy';
 
+    openBtn = document.createElement('button');
+    openBtn.type = 'button';
+    openBtn.textContent = 'Open';
+    openBtn.hidden = true;
+
     // Keep the page's text selection intact when clicking a button
     popup.addEventListener('mousedown', (e) => e.preventDefault());
 
@@ -142,7 +148,18 @@
       await copyText(text);
     });
 
-    popup.append(searchBtn, copyBtn);
+    openBtn.addEventListener('click', async () => {
+      const url = selectedUrl;
+      hide();
+      if (!url) return;
+      try {
+        await browser.runtime.sendMessage({ type: 'open', url });
+      } catch {
+        // Ignore if extension context was invalidated on reload
+      }
+    });
+
+    popup.append(searchBtn, copyBtn, openBtn);
     shadow.append(style, popup);
     document.documentElement.append(host);
     return popup;
@@ -265,14 +282,14 @@
   function show(info, mouseEvent) {
     const el = ensurePopup();
     selectedText = info.text;
+    selectedUrl = parseOpenUrl(info.text) || '';
+    openBtn.hidden = !selectedUrl;
 
     el.dataset.open = 'false';
     el.hidden = false;
 
-    if (!popupW) {
-      popupW = el.offsetWidth;
-      popupH = el.offsetHeight;
-    }
+    const popupW = el.offsetWidth;
+    const popupH = el.offsetHeight;
 
     const gap = 8;
     const margin = 8;
@@ -311,6 +328,7 @@
   function hide() {
     clearTimeout(showTimer);
     selectedText = '';
+    selectedUrl = '';
     setDismissListeners(false);
     if (!popup || popup.hidden) return;
     popup.dataset.open = 'false';

@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { SEARCH_ENGINES, DEFAULT_SETTINGS, isValidCustomUrl, buildSearchUrl } = require('./engines.js');
+const { parseOpenUrl } = require('./url.js');
 
 test('builds URLs for presets in expected order and encodes special characters safely', () => {
   assert.deepEqual(Object.keys(SEARCH_ENGINES), [
@@ -60,5 +61,26 @@ test('manifest.json is valid MV3 and all referenced files exist', () => {
   ];
   for (const file of refs) {
     assert.ok(fs.existsSync(path.join(__dirname, file)), `Missing referenced file: ${file}`);
+  }
+});
+
+test('parses http(s) and bare-domain URLs while rejecting unsafe or non-URL text', () => {
+  assert.equal(parseOpenUrl('https://www.youtube.com'), 'https://www.youtube.com/');
+  assert.equal(parseOpenUrl('https://www.youtube.com/watch?v=123'), 'https://www.youtube.com/watch?v=123');
+  assert.equal(parseOpenUrl('http://example.com'), 'http://example.com/');
+  assert.equal(parseOpenUrl('youtube.com'), 'https://youtube.com/');
+  assert.equal(parseOpenUrl('www.youtube.com/watch?v=123'), 'https://www.youtube.com/watch?v=123');
+  assert.equal(parseOpenUrl('YouTube.com'), 'https://youtube.com/');
+  assert.equal(parseOpenUrl('bbc.co.uk/news'), 'https://bbc.co.uk/news');
+  assert.equal(parseOpenUrl('localhost:3000/api'), 'http://localhost:3000/api');
+
+  for (const bad of [
+    '', '   ', 'localhost', 'hello world', 'two words youtube.com',
+    'user@example.com', 'mailto:user@example.com', 'javascript:alert(1)',
+    'file:///etc/passwd', 'data:text/html,hi', 'ftp://files.example.com',
+    'content.js', 'README.md', 'v1.2.3', 'home.It', 'hello.World',
+    'https://', '//youtube.com', 'youtube.com:99999', '-bad.com',
+  ]) {
+    assert.equal(parseOpenUrl(bad), null, `Expected null for: ${bad}`);
   }
 });
