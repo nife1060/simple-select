@@ -8,6 +8,11 @@
   A minimal, privacy-first Firefox extension that shows a dark <strong>Search | Copy</strong> popup when you select text.
 </p>
 
+<p align="center">
+  https://addons.mozilla.org/en-US/firefox/addon/simple-select/
+</p>
+
+
 ---
 
 ### Selection Popup
